@@ -1,6 +1,7 @@
 import { spawn } from "bun";
 
 let instanceCount = 3;
+let lbProcess: any = null;
 
 interface Instance {
   port: number;
@@ -17,7 +18,6 @@ async function startInstances() {
 
 async function createInstance() {
   const port = 4000 + instances.length;
-
   const proc = spawn({
     cmd: ["/opt/homebrew/bin/bun", "run", "backend.ts"],
     env: {
@@ -55,21 +55,26 @@ function readStream(stream: ReadableStream, prefix: string) {
 }
 
 async function startLoadBalancer() {
-  const ports = instances.map(i => i.port).join(",");
-
-  const proc = spawn({
+  const ports = instances.map((i) => i.port).join(",");
+  lbProcess = spawn({
     cmd: ["/opt/homebrew/bin/bun", "run", "load-balancer.ts"],
     env: {
       BACKENDS: ports,
     },
     stdout: "pipe",
     stderr: "pipe",
+    stdin: "pipe",
   });
 
-  readStream(proc.stdout, "[LB]");
-  readStream(proc.stderr, "[LB ERROR]");
+  readStream(lbProcess.stdout, "[LB]");
+  readStream(lbProcess.stderr, "[LB ERROR]");
 
   console.log("Load balancer iniciado.");
+}
+
+async function updateLoadBalancer() {
+  const ports = instances.map((i) => i.port);
+  lbProcess.stdin.write(JSON.stringify(ports) + "\n");
 }
 
 async function main() {
@@ -87,8 +92,14 @@ async function main() {
 
   for await (const chunk of Bun.stdin.stream()) {
     const cmd = new TextDecoder().decode(chunk).trim();
-    if (cmd === "add") createInstance();
-    else if (cmd === "rm") dropInstance();
+    if (cmd === "add") {
+        createInstance();
+        updateLoadBalancer();
+    }
+    else if (cmd === "rm") {
+        dropInstance();
+        updateLoadBalancer();
+    }
   }
 }
 
