@@ -73,6 +73,7 @@ async function startLoadBalancer() {
 }
 
 async function updateLoadBalancer() {
+  console.log("Atualizando portas do load balancer...");
   const ports = instances.map((i) => i.port);
   lbProcess.stdin.write(JSON.stringify(ports) + "\n");
 }
@@ -93,12 +94,11 @@ async function main() {
   for await (const chunk of Bun.stdin.stream()) {
     const cmd = new TextDecoder().decode(chunk).trim();
     if (cmd === "add") {
-        createInstance();
-        updateLoadBalancer();
-    }
-    else if (cmd === "rm") {
-        dropInstance();
-        updateLoadBalancer();
+      createInstance();
+      updateLoadBalancer();
+    } else if (cmd === "rm") {
+      dropInstance();
+      updateLoadBalancer();
     }
   }
 }

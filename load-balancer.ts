@@ -23,6 +23,7 @@ if (process.env.BACKENDS) {
     const msg = new TextDecoder().decode(chunk).trim();
     try {
       ports = JSON.parse(msg);
+      index = 0;
       console.log("[LB] Backends atualizados:", ports.join(", "));
     } catch (e) {
       console.log("[LB] Erro ao atualizar backends:", e);
